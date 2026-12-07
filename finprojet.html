@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intérêts simples - Compte d'épargne</title>
+<style>
+  :root {
+    --bleu: #1d4ed8;
+    --bleu-clair: #dbeafe;
+    --vert: #15803d;
+    --vert-clair: #dcfce7;
+    --gris: #f3f4f6;
+    --bord: #d1d5db;
+    --texte: #111827;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f9fafb;
+    color: var(--texte);
+    margin: 0;
+    padding: 20px;
+  }
+  header {
+    background: var(--bleu);
+    color: #fff;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+  }
+  header h1 { margin: 0 0 6px; font-size: 1.6rem; }
+  header p { margin: 0; opacity: .9; }
+  .carte {
+    background: #fff;
+    border: 1px solid var(--bord);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+  .carte h2 {
+    margin-top: 0;
+    font-size: 1.2rem;
+    color: var(--bleu);
+    border-bottom: 2px solid var(--bleu-clair);
+    padding-bottom: 8px;
+  }
+  .grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+  input, select {
+    width: 100%;
+    padding: 9px;
+    border: 1px solid var(--bord);
+    border-radius: 6px;
+    font-size: 1rem;
+  }
+  button {
+    background: var(--bleu);
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-size: 1rem;
+    cursor: pointer;
+    margin-right: 8px;
+  }
+  button:hover { background: #1e40af; }
+  button.sec { background: #6b7280; }
+  .resultats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .res {
+    background: var(--vert-clair);
+    border-left: 5px solid var(--vert);
+    padding: 12px;
+    border-radius: 6px;
+  }
+  .res span { display: block; font-size: .8rem; color: #374151; }
+  .res strong { font-size: 1.3rem; color: var(--vert); }
+  .formule {
+    background: var(--bleu-clair);
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-family: Consolas, monospace;
+    margin: 10px 0;
+  }
+  .tableau-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .92rem; }
+  th, td { border: 1px solid var(--bord); padding: 8px 10px; text-align: right; }
+  th { background: var(--bleu); color: #fff; text-align: center; }
+  td:first-child, th:first-child { text-align: center; }
+  tbody tr:nth-child(even) { background: var(--gris); }
+  tfoot td { font-weight: bold; background: var(--bleu-clair); }
+  .erreur { color: #b91c1c; font-weight: 600; margin-top: 8px; }
+  .note { font-size: .85rem; color: #4b5563; margin-top: 8px; }
+  .onglets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .onglets button { background: #e5e7eb; color: #111827; }
+  .onglets button.actif { background: var(--bleu); color: #fff; }
+  .page { display: none; }
+  .page.actif { display: block; }
+  @media print {
+    .onglets, button { display: none; }
+    .page { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Calculateur d'intérêts simples</h1>
+  <p>Application pour un compte d'épargne : calculs, échéanciers et méthode hambourgeoise</p>
+</header>
+
+<div class="onglets">
+  <button class="actif" onclick="ouvrir('p1', this)">1. Calcul &amp; échéancier</button>
+  <button onclick="ouvrir('pH', this)">2. Compte d'épargne (mouvements)</button>
+  <button onclick="ouvrir('p2', this)">3. Chercher l'inconnue</button>
+</div>
+
+<!-- ===================== PAGE 1 ===================== -->
+<section id="p1" class="page actif">
+  <div class="carte">
+    <h2>Intérêt d'un placement</h2>
+    <div class="grille">
+      <div>
+        <label for="capital">Capital déposé (C)</label>
+        <input type="number" id="capital" value="5000" min="0" step="any">
+      </div>
+      <div>
+        <label for="taux">Taux annuel (r en %)</label>
+        <input type="number" id="taux" value="6" min="0" step="any">
+      </div>
+      <div>
+        <label for="duree">Durée (n)</label>
+        <input type="number" id="duree" value="3" min="0" step="any">
+      </div>
+      <div>
+        <label for="unite">Unité de la durée</label>
+        <select id="unite">
+          <option value="ans">Années</option>
+          <option value="mois">Mois</option>
+          <option value="jours">Jours</option>
+        </select>
+      </div>
+      <div>
+        <label for="base">Base de l'année (jours)</label>
+        <select id="base">
+          <option value="360">360 jours (année commerciale)</option>
+          <option value="365">365 jours (année civile)</option>
+        </select>
+      </div>
+      <div>
+        <label for="periode">Période de l'échéancier</label>
+        <select id="periode">
+          <option value="1">Annuelle</option>
+          <option value="2">Semestrielle</option>
+          <option value="4">Trimestrielle</option>
+          <option value="12">Mensuelle</option>
+        </select>
+      </div>
+      <div>
+        <label for="devise">Devise</label>
+        <input type="text" id="devise" value="DT">
+      </div>
+    </div>
+    <button onclick="calculer()">Calculer</button>
+    <button class="sec" onclick="reinitialiser()">Réinitialiser</button>
+    <div id="err1" class="erreur"></div>
+
+    <div class="formule">I = C × r × t &nbsp;&nbsp;|&nbsp;&nbsp; Valeur acquise : A = C + I = C × (1 + r × t)</div>
+
+    <div class="resultats" id="resultats"></div>
+
+    <h3>Échéancier des intérêts</h3>
+    <div class="tableau-wrap">
+      <table id="tab-echeancier">
+        <thead>
+          <tr>
+            <th>Période</th>
+            <th>Capital placé</th>
+            <th>Intérêt de la période</th>
+            <th>Intérêts cumulés</th>
+            <th>Solde du compte</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+    <p class="note">En intérêts simples, les intérêts ne produisent pas d'intérêts : le capital reste constant et l'intérêt est le même à chaque période complète.</p>
+  </div>
+
+  <div class="carte">
+    <h2>Application : retrait au cours du placement</h2>
+    <p>Si le client retire son argent avant l'échéance, les intérêts sont calculés jusqu'à la date du retrait.</p>
+    <div class="tableau-wrap">
+      <table id="tab-retrait">
+        <thead>
+          <tr>
+            <th>Retrait après</th>
+            <th>Durée (années)</th>
+            <th>Intérêt acquis</th>
+            <th>Montant récupéré</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PAGE HAMBOURGEOISE ===================== -->
+<section id="pH" class="page">
+  <div class="carte">
+    <h2>Compte d'épargne avec dépôts et retraits (méthode hambourgeoise)</h2>
+    <p>Saisissez les mouvements du compte. L'application calcule le solde après chaque opération, les nombres, le diviseur fixe et l'intérêt simple de la période.</p>
+    <div class="grille">
+      <div>
+        <label for="h-taux">Taux annuel (en %)</label>
+        <input type="number" id="h-taux" value="5" min="0" step="any">
+      </div>
+      <div>
+        <label for="h-debut">Date de début de la période</label>
+        <input type="date" id="h-debut" value="2026-01-01">
+      </div>
+      <div>
+        <label for="h-fin">Date d'arrêté (clôture)</label>
+        <input type="date" id="h-fin" value="2026-12-31">
+      </div>
+    </div>
+
+    <h3>Mouvements du compte</h3>
+    <div class="tableau-wrap">
+      <table id="tab-mvts">
+        <thead>
+          <tr><th>Date</th><th>Opération</th><th>Montant</th><th>Action</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p></p>
+    <button class="sec" onclick="ajouterMvt('', 'D', '')">+ Ajouter un mouvement</button>
+    <button onclick="calculerHamb()">Calculer les intérêts</button>
+    <div id="errH" class="erreur"></div>
+
+    <div class="formule">Nombre = Solde × Nombre de jours / 100 &nbsp;|&nbsp; Diviseur fixe D = 360 / taux &nbsp;|&nbsp; Intérêt = Σ Nombres / D</div>
+
+    <div class="resultats" id="resH"></div>
+
+    <h3>Tableau de calcul des intérêts</h3>
+    <div class="tableau-wrap">
+      <table id="tab-hamb">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Opération</th>
+            <th>Montant</th>
+            <th>Solde après opération</th>
+            <th>Jours jusqu'au prochain mouvement</th>
+            <th>Nombres</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+    <p class="note">Le dernier solde est conservé jusqu'à la date d'arrêté. Les jours sont comptés entre deux dates, et l'année commerciale compte 360 jours.</p>
+  </div>
+</section>
+
+<!-- ===================== PAGE 2 ===================== -->
+<section id="p2" class="page">
+  <div class="carte">
+    <h2>Retrouver l'inconnue (C, r, t ou I)</h2>
+    <div class="grille">
+      <div>
+        <label for="inconnue">Je cherche</label>
+        <select id="inconnue" onchange="majInconnue()">
+          <option value="I">L'intérêt (I)</option>
+          <option value="C">Le capital (C)</option>
+          <option value="r">Le taux annuel (r)</option>
+          <option value="t">La durée (t)</option>
+        </select>
+      </div>
+      <div id="bloc-C"><label>Capital (C)</label><input type="number" id="x-C" value="8000" step="any"></div>
+      <div id="bloc-r"><label>Taux annuel (r en %)</label><input type="number" id="x-r" value="5" step="any"></div>
+      <div id="bloc-t"><label>Durée (en années)</label><input type="number" id="x-t" value="2.5" step="any"></div>
+      <div id="bloc-I"><label>Intérêt (I)</label><input type="number" id="x-I" value="1000" step="any"></div>
+    </div>
+    <button onclick="resoudre()">Résoudre</button>
+    <div id="err2" class="erreur"></div>
+    <div class="resultats" id="res2"></div>
+
+    <h3>Rappel des formules de résolution</h3>
+    <div class="tableau-wrap">
+      <table>
+        <thead><tr><th>Inconnue</th><th>Formule</th></tr></thead>
+        <tbody>
+          <tr><td>Intérêt I</td><td>I = C × r × t</td></tr>
+          <tr><td>Capital C</td><td>C = I / (r × t)</td></tr>
+          <tr><td>Taux r</td><td>r = I / (C × t)</td></tr>
+          <tr><td>Durée t</td><td>t = I / (C × r)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+  /* ---------- Outils ---------- */
+  function fmt(n) {
+    return n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function dev() {
+    return " " + (document.getElementById("devise").value || "DT");
+  }
+  function ouvrir(id, bouton) {
+    document.querySelectorAll(".page").forEach(function (p) { p.classList.remove("actif"); });
+    document.querySelectorAll(".onglets button").forEach(function (b) { b.classList.remove("actif"); });
+    document.getElementById(id).classList.add("actif");
+    bouton.classList.add("actif");
+  }
+  function dureeEnAnnees() {
+    var n = parseFloat(document.getElementById("duree").value);
+    var u = document.getElementById("unite").value;
+    var base = parseFloat(document.getElementById("base").value);
+    if (u === "ans") return n;
+    if (u === "mois") return n / 12;
+    return n / base;
+  }
+  function lire() {
+    var C = parseFloat(document.getElementById("capital").value);
+    var r = parseFloat(document.getElementById("taux").value) / 100;
+    var t = dureeEnAnnees();
+    return { C: C, r: r, t: t };
+  }
+  function valide(d, idErr) {
+    var e = document.getElementById(idErr);
+    e.textContent = "";
+    if (isNaN(d.C) || isNaN(d.r) || isNaN(d.t) || d.C < 0 || d.r < 0 || d.t < 0) {
+      e.textContent = "Veuillez saisir des valeurs positives valides.";
+      return false;
+    }
+    return true;
+  }
+  function libellePeriode(ppy, k) {
+    var noms = { 1: "Année", 2: "Semestre", 4: "Trimestre", 12: "Mois" };
+    return noms[ppy] + " " + k;
+  }
+
+  /* ---------- Page 1 ---------- */
+  function calculer() {
+    var d = lire();
+    if (!valide(d, "err1")) return;
+    var I = d.C * d.r * d.t;
+    var A = d.C + I;
+
+    document.getElementById("resultats").innerHTML =
+      '<div class="res"><span>Intérêt total (I)</span><strong>' + fmt(I) + dev() + '</strong></div>' +
+      '<div class="res"><span>Valeur acquise (A)</span><strong>' + fmt(A) + dev() + '</strong></div>' +
+      '<div class="res"><span>Intérêt par an</span><strong>' + fmt(d.C * d.r) + dev() + '</strong></div>' +
+      '<div class="res"><span>Durée en années</span><strong>' + d.t.toFixed(4) + '</strong></div>';
+
+    /* échéancier */
+    var ppy = parseInt(document.getElementById("periode").value, 10);
+    var nbPeriodes = Math.ceil(d.t * ppy - 1e-9);
+    var tbody = document.querySelector("#tab-echeancier tbody");
+    var tfoot = document.querySelector("#tab-echeancier tfoot");
+    tbody.innerHTML = "";
+    tfoot.innerHTML = "";
+    if (nbPeriodes > 600) {
+      document.getElementById("err1").textContent = "Trop de périodes : choisissez une période plus longue.";
+      return;
+    }
+    var cumul = 0;
+    for (var k = 1; k <= nbPeriodes; k++) {
+      var fraction = Math.min(1 / ppy, d.t - (k - 1) / ppy);
+      var interet = d.C * d.r * fraction;
+      cumul += interet;
+      tbody.innerHTML +=
+        "<tr><td>" + libellePeriode(ppy, k) + "</td><td>" + fmt(d.C) + "</td><td>" +
+        fmt(interet) + "</td><td>" + fmt(cumul) + "</td><td>" + fmt(d.C + cumul) + "</td></tr>";
+    }
+    tfoot.innerHTML =
+      "<tr><td>Total</td><td>" + fmt(d.C) + "</td><td>" + fmt(cumul) + "</td><td>" +
+      fmt(cumul) + "</td><td>" + fmt(d.C + cumul) + "</td></tr>";
+
+    /* retraits anticipés */
+    var tb2 = document.querySelector("#tab-retrait tbody");
+    tb2.innerHTML = "";
+    var etapes = [0.25, 0.5, 0.75, 1];
+    etapes.forEach(function (e) {
+      var tt = d.t * e;
+      var i = d.C * d.r * tt;
+      tb2.innerHTML +=
+        "<tr><td>" + Math.round(e * 100) + " % de la durée</td><td>" + tt.toFixed(2) +
+        "</td><td>" + fmt(i) + "</td><td>" + fmt(d.C + i) + "</td></tr>";
+    });
+  }
+
+  function reinitialiser() {
+    document.getElementById("capital").value = 5000;
+    document.getElementById("taux").value = 6;
+    document.getElementById("duree").value = 3;
+    document.getElementById("unite").value = "ans";
+    document.getElementById("base").value = "360";
+    document.getElementById("periode").value = "1";
+    document.getElementById("devise").value = "DT";
+    calculer();
+  }
+
+  /* ---------- Page 2 ---------- */
+  function majInconnue() {
+    var inc = document.getElementById("inconnue").value;
+    ["C", "r", "t", "I"].forEach(function (v) {
+      document.getElementById("bloc-" + v).style.display = (v === inc) ? "none" : "block";
+    });
+    document.getElementById("res2").innerHTML = "";
+  }
+  function resoudre() {
+    var inc = document.getElementById("inconnue").value;
+    var err = document.getElementById("err2");
+    err.textContent = "";
+    var C = parseFloat(document.getElementById("x-C").value);
+    var r = parseFloat(document.getElementById("x-r").value) / 100;
+    var t = parseFloat(document.getElementById("x-t").value);
+    var I = parseFloat(document.getElementById("x-I").value);
+    var out = "";
+    try {
+      if (inc === "I") {
+        if (isNaN(C) || isNaN(r) || isNaN(t)) throw "Valeurs manquantes.";
+        I = C * r * t;
+        out = "Intérêt I = " + fmt(I) + dev() + " &nbsp;|&nbsp; Valeur acquise = " + fmt(C + I) + dev();
+      } else if (inc === "C") {
+        if (isNaN(I) || isNaN(r) || isNaN(t) || r * t === 0) throw "Valeurs invalides.";
+        C = I / (r * t);
+        out = "Capital C = " + fmt(C) + dev();
+      } else if (inc === "r") {
+        if (isNaN(I) || isNaN(C) || isNaN(t) || C * t === 0) throw "Valeurs invalides.";
+        r = I / (C * t);
+        out = "Taux annuel r = " + (r * 100).toFixed(4) + " %";
+      } else {
+        if (isNaN(I) || isNaN(C) || isNaN(r) || C * r === 0) throw "Valeurs invalides.";
+        t = I / (C * r);
+        out = "Durée t = " + t.toFixed(4) + " an(s) = " + (t * 12).toFixed(2) + " mois = " + Math.round(t * 360) + " jours (base 360)";
+      }
+    } catch (e) {
+      err.textContent = e;
+      document.getElementById("res2").innerHTML = "";
+      return;
+    }
+    document.getElementById("res2").innerHTML = '<div class="res"><strong>' + out + '</strong></div>';
+  }
+
+  /* ---------- Compte d'épargne : méthode hambourgeoise ---------- */
+  function ts(s) {
+    var p = s.split("-");
+    return Date.UTC(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+  }
+  function fd(s) {
+    var p = s.split("-");
+    return p[2] + "/" + p[1] + "/" + p[0];
+  }
+  function ajouterMvt(date, type, montant) {
+    var tb = document.querySelector("#tab-mvts tbody");
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td><input type="date" class="m-date" value="' + date + '"></td>' +
+      '<td><select class="m-type">' +
+        '<option value="D"' + (type === "R" ? "" : " selected") + '>Dépôt</option>' +
+        '<option value="R"' + (type === "R" ? " selected" : "") + '>Retrait</option>' +
+      '</select></td>' +
+      '<td><input type="number" class="m-mont" min="0" step="any" value="' + montant + '"></td>' +
+      '<td><button class="sec" onclick="this.closest(\'tr\').remove()">Supprimer</button></td>';
+    tb.appendChild(tr);
+  }
+  function calculerHamb() {
+    var err = document.getElementById("errH");
+    var resH = document.getElementById("resH");
+    var tbody = document.querySelector("#tab-hamb tbody");
+    var tfoot = document.querySelector("#tab-hamb tfoot");
+    err.textContent = "";
+    resH.innerHTML = "";
+    tbody.innerHTML = "";
+    tfoot.innerHTML = "";
+
+    var taux = parseFloat(document.getElementById("h-taux").value);
+    var debut = document.getElementById("h-debut").value;
+    var fin = document.getElementById("h-fin").value;
+    if (isNaN(taux) || taux <= 0) { err.textContent = "Le taux doit être supérieur à 0."; return; }
+    if (!debut || !fin || ts(fin) < ts(debut)) { err.textContent = "Vérifiez les dates de début et d'arrêté."; return; }
+
+    var lignes = document.querySelectorAll("#tab-mvts tbody tr");
+    var evts = [];
+    for (var i = 0; i < lignes.length; i++) {
+      var date = lignes[i].querySelector(".m-date").value;
+      var type = lignes[i].querySelector(".m-type").value;
+      var montant = parseFloat(lignes[i].querySelector(".m-mont").value);
+      if (!date || isNaN(montant) || montant < 0) {
+        err.textContent = "Ligne " + (i + 1) + " : date ou montant invalide.";
+        return;
+      }
+      if (ts(date) < ts(debut) || ts(date) > ts(fin)) {
+        err.textContent = "Ligne " + (i + 1) + " : la date doit être comprise entre le début et l'arrêté.";
+        return;
+      }
+      evts.push({ date: date, t: ts(date), type: type, montant: montant, ordre: i });
+    }
+    if (evts.length === 0) { err.textContent = "Ajoutez au moins un mouvement."; return; }
+
+    evts.sort(function (a, b) { return a.t - b.t || a.ordre - b.ordre; });
+
+    var solde = 0, totalNombres = 0;
+    for (var k = 0; k < evts.length; k++) {
+      var e = evts[k];
+      solde += (e.type === "D") ? e.montant : -e.montant;
+      if (solde < -1e-9) {
+        err.textContent = "Le " + fd(e.date) + " : le retrait dépasse le solde disponible.";
+        tbody.innerHTML = "";
+        return;
+      }
+      var suivant = (k + 1 < evts.length) ? evts[k + 1].t : ts(fin);
+      var jours = Math.round((suivant - e.t) / 86400000);
+      var nombre = solde * jours / 100;
+      totalNombres += nombre;
+      tbody.innerHTML +=
+        "<tr><td>" + fd(e.date) + "</td><td>" + (e.type === "D" ? "Dépôt" : "Retrait") +
+        "</td><td>" + fmt(e.montant) + "</td><td>" + fmt(solde) + "</td><td>" + jours +
+        "</td><td>" + fmt(nombre) + "</td></tr>";
+    }
+    var D = 360 / taux;
+    var interet = totalNombres / D;
+    tfoot.innerHTML = "<tr><td colspan=\"5\">Σ Nombres</td><td>" + fmt(totalNombres) + "</td></tr>";
+    resH.innerHTML =
+      '<div class="res"><span>Σ Nombres</span><strong>' + fmt(totalNombres) + '</strong></div>' +
+      '<div class="res"><span>Diviseur fixe D = 360 / ' + taux + '</span><strong>' + fmt(D) + '</strong></div>' +
+      '<div class="res"><span>Intérêt de la période</span><strong>' + fmt(interet) + dev() + '</strong></div>' +
+      '<div class="res"><span>Solde final (intérêts inclus)</span><strong>' + fmt(solde + interet) + dev() + '</strong></div>';
+  }
+
+  /* ---------- Démarrage ---------- */
+  ajouterMvt("2026-01-01", "D", 2000);
+  ajouterMvt("2026-03-15", "D", 1000);
+  ajouterMvt("2026-06-10", "R", 500);
+  ajouterMvt("2026-09-01", "D", 1500);
+  calculerHamb();
+  majInconnue();
+  calculer();
+</script>
+</body>
+</html>
